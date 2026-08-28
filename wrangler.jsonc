@@ -1,0 +1,16 @@
+{
+	"name": "portfolio-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2024-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true,
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "portfolio-db",
+			"database_id": "61e027ae-aa82-4d3b-abf8-aa4981d2074e"
+		}
+	]
+}

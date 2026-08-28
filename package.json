@@ -1,0 +1,19 @@
+{
+	"name": "portfolio-api",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy",
+		"cf-typegen": "wrangler types"
+	},
+	"dependencies": {
+		"hono": "^4.13.5"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20260827.1",
+		"typescript": "^5.9.3",
+		"wrangler": "^4.127.0"
+	}
+}
