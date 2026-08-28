@@ -176,4 +176,103 @@ app.delete('/api/admin/projects/:id', requireAuth, async (c) => {
   return c.json({ message: 'Project deleted' })
 })
 
+// ══════════════════════════════════════════════════════════════
+//  EXPERIENCES
+// ══════════════════════════════════════════════════════════════
+
+// ── Public: GET /api/experiences ──────────────────────────────
+app.get('/api/experiences', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, company, role, period, start_date, description, website_url, logo, display_order
+     FROM experiences
+     WHERE is_visible = 1
+     ORDER BY display_order ASC`
+  ).all()
+  return c.json({ experiences: results })
+})
+
+// ── Admin: GET /api/admin/experiences ─────────────────────────
+app.get('/api/admin/experiences', requireAuth, async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT * FROM experiences ORDER BY display_order ASC`
+  ).all()
+  return c.json({ experiences: results })
+})
+
+// ── Admin: POST /api/admin/experiences ────────────────────────
+app.post('/api/admin/experiences', requireAuth, async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch { return c.json({ error: 'Invalid JSON' }, 400) }
+
+  const { company, role, period } = body
+  if (!company || !role || !period) {
+    return c.json({ error: 'company, role, and period are required' }, 400)
+  }
+
+  const id = 'exp-' + crypto.randomUUID().slice(0, 8)
+  const { start_date = '', description = '', website_url = '', logo = '', display_order = 0, is_visible = 1 } = body
+
+  await c.env.DB.prepare(
+    `INSERT INTO experiences (id, company, role, period, start_date, description, website_url, logo, display_order, is_visible)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(id, company, role, period, start_date, description, website_url, logo, display_order, is_visible ? 1 : 0).run()
+
+  return c.json({ id, message: 'Experience created' }, 201)
+})
+
+// ── Admin: PUT /api/admin/experiences/:id ─────────────────────
+app.put('/api/admin/experiences/:id', requireAuth, async (c) => {
+  const id = c.req.param('id')
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch { return c.json({ error: 'Invalid JSON' }, 400) }
+
+  const existing = await c.env.DB.prepare(`SELECT id FROM experiences WHERE id = ?`).bind(id).first()
+  if (!existing) return c.json({ error: 'Experience not found' }, 404)
+
+  const {
+    company, role, period,
+    start_date = '', description = '', website_url = '', logo = '',
+    display_order = 0, is_visible = 1
+  } = body
+
+  await c.env.DB.prepare(
+    `UPDATE experiences SET
+       company = ?, role = ?, period = ?, start_date = ?,
+       description = ?, website_url = ?, logo = ?,
+       display_order = ?, is_visible = ?,
+       updated_at = datetime('now')
+     WHERE id = ?`
+  ).bind(company, role, period, start_date, description, website_url, logo,
+    display_order, is_visible ? 1 : 0, id).run()
+
+  return c.json({ message: 'Experience updated' })
+})
+
+// ── Admin: PATCH /api/admin/experiences/:id/toggle ────────────
+app.patch('/api/admin/experiences/:id/toggle', requireAuth, async (c) => {
+  const id = c.req.param('id')
+  const existing = await c.env.DB.prepare(
+    `SELECT is_visible FROM experiences WHERE id = ?`
+  ).bind(id).first<{ is_visible: number }>()
+
+  if (!existing) return c.json({ error: 'Experience not found' }, 404)
+
+  const newVisible = existing.is_visible === 1 ? 0 : 1
+  await c.env.DB.prepare(
+    `UPDATE experiences SET is_visible = ?, updated_at = datetime('now') WHERE id = ?`
+  ).bind(newVisible, id).run()
+
+  return c.json({ is_visible: newVisible === 1 })
+})
+
+// ── Admin: DELETE /api/admin/experiences/:id ──────────────────
+app.delete('/api/admin/experiences/:id', requireAuth, async (c) => {
+  const id = c.req.param('id')
+  const existing = await c.env.DB.prepare(`SELECT id FROM experiences WHERE id = ?`).bind(id).first()
+  if (!existing) return c.json({ error: 'Experience not found' }, 404)
+
+  await c.env.DB.prepare(`DELETE FROM experiences WHERE id = ?`).bind(id).run()
+  return c.json({ message: 'Experience deleted' })
+})
+
 export default app
