@@ -149,6 +149,21 @@ app.put('/api/admin/projects/:id', requireAuth, async (c) => {
   return c.json({ message: 'Project updated' })
 })
 
+// ── Admin: PATCH /api/admin/projects/reorder ─────────────────
+app.patch('/api/admin/projects/reorder', requireAuth, async (c) => {
+  let body: { order?: Array<{ id: string; display_order: number }> }
+  try { body = await c.req.json() } catch { return c.json({ error: 'Invalid JSON' }, 400) }
+  const { order } = body
+  if (!Array.isArray(order) || order.length === 0) {
+    return c.json({ error: 'order array required' }, 400)
+  }
+  const stmts = order.map(({ id, display_order }) =>
+    c.env.DB.prepare(`UPDATE projects SET display_order = ?, updated_at = datetime('now') WHERE id = ?`).bind(display_order, id)
+  )
+  await c.env.DB.batch(stmts)
+  return c.json({ message: 'Order updated' })
+})
+
 // ── Admin: PATCH /api/admin/projects/:id/toggle ───────────────
 app.patch('/api/admin/projects/:id/toggle', requireAuth, async (c) => {
   const id = c.req.param('id')
@@ -246,6 +261,21 @@ app.put('/api/admin/experiences/:id', requireAuth, async (c) => {
     display_order, is_visible ? 1 : 0, id).run()
 
   return c.json({ message: 'Experience updated' })
+})
+
+// ── Admin: PATCH /api/admin/experiences/reorder ───────────────
+app.patch('/api/admin/experiences/reorder', requireAuth, async (c) => {
+  let body: { order?: Array<{ id: string; display_order: number }> }
+  try { body = await c.req.json() } catch { return c.json({ error: 'Invalid JSON' }, 400) }
+  const { order } = body
+  if (!Array.isArray(order) || order.length === 0) {
+    return c.json({ error: 'order array required' }, 400)
+  }
+  const stmts = order.map(({ id, display_order }) =>
+    c.env.DB.prepare(`UPDATE experiences SET display_order = ?, updated_at = datetime('now') WHERE id = ?`).bind(display_order, id)
+  )
+  await c.env.DB.batch(stmts)
+  return c.json({ message: 'Order updated' })
 })
 
 // ── Admin: PATCH /api/admin/experiences/:id/toggle ────────────
